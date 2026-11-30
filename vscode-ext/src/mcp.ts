@@ -336,7 +336,8 @@ export function registerLmTools(context: vscode.ExtensionContext): void {
  * VS Code resolves the extension path at runtime.
  *
  * Passes --book with the workspace folder name and path so the MCP server
- * knows which book it's serving.
+ * knows which book it's serving, and --ollama-url when configured. Settings
+ * are passed as args rather than env vars because some MCP hosts drop env.
  *
  * Called by `bindery.registerMcp` command and optionally from the init wizard.
  */
@@ -346,20 +347,17 @@ export function writeMcpJson(
 ): void {
     const mcpJsonPath = path.join(root, '.vscode', 'mcp.json');
 
-    // Server entry: node <extension>/mcp-ts/out/index.js --book Name=path
+    // Server entry: node <extension>/mcp-ts/out/index.js --book Name=path [--ollama-url URL]
     const bookName = path.basename(root);
-    const serverEntry = {
-        command: 'node',
-        args:    [
-            path.join(context.extensionPath, 'mcp-ts', 'out', 'index.js'),
-            '--book', `${bookName}=${root}`,
-        ],
-        env:     {} as Record<string, string>,
-    };
+    const args = [
+        path.join(context.extensionPath, 'mcp-ts', 'out', 'index.js'),
+        '--book', `${bookName}=${root}`,
+    ];
 
-    // Optional Ollama URL from VS Code settings
     const ollamaUrl = vscode.workspace.getConfiguration('bindery').get<string>('ollamaUrl');
-    if (ollamaUrl) { serverEntry.env['BINDERY_OLLAMA_URL'] = ollamaUrl; }
+    if (ollamaUrl) { args.push('--ollama-url', ollamaUrl); }
+
+    const serverEntry = { command: 'node', args };
 
     // Read existing mcp.json if present
     let existing: Record<string, unknown> = {};
