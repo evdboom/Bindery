@@ -3,12 +3,14 @@
  *
  * Books are configured via one of two mechanisms (both can be combined):
  *
- * 1. CLI flags (Claude Desktop config, VS Code .vscode/mcp.json):
+ * 1. CLI flags (Claude Desktop config, VS Code .vscode/mcp.json), parsed by cli-args.ts:
  *      --book ScaryBook=/Users/me/Projects/ScaryBook
  *      --book MyNovel=/Users/me/Writing/MyNovel
  *
- * 2. BINDERY_BOOKS env var (mcpb desktop extension):
+ * 2. BINDERY_BOOKS env var (mcpb desktop extension), or the equivalent --books flag:
  *      BINDERY_BOOKS="ScaryBook=/Users/me/Projects/ScaryBook;MyNovel=/path"
+ *
+ * When both name the same book, the --book flag wins (args override env vars).
  *
  * All tool calls require an explicit `book` argument (use list_books to
  * discover available names).
@@ -16,6 +18,8 @@
 
 import * as path from 'node:path'
 import * as fs   from 'node:fs';
+
+import { parseCliArgs } from './cli-args.js';
 
 // ─── Startup configuration ────────────────────────────────────────────────────
 
@@ -31,21 +35,17 @@ function parseEntry(raw: string, into: Map<string, string>): void {
 function parseBooksFromArgs(): Map<string, string> {
     const books = new Map<string, string>();
 
-    // 1. --book Name=path CLI flags
-    const args = process.argv;
-    for (let i = 0; i < args.length; i++) {
-        if (args[i] === '--book' && args[i + 1]) {
-            parseEntry(args[i + 1], books);
-            i++;
-        }
-    }
-
-    // 2. BINDERY_BOOKS env var (semicolon-separated Name=path pairs)
+    // 1. BINDERY_BOOKS env var (semicolon-separated Name=path pairs; also set by --books)
     const envBooks = process.env['BINDERY_BOOKS'];
     if (envBooks) {
         for (const entry of envBooks.split(';')) {
             if (entry.trim()) { parseEntry(entry, books); }
         }
+    }
+
+    // 2. --book Name=path (or --book=Name=path) CLI flags, applied last so they win on a name clash
+    for (const entry of parseCliArgs(process.argv.slice(2)).books) {
+        parseEntry(entry, books);
     }
 
     return books;

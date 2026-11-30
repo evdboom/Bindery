@@ -36,19 +36,20 @@ To install manually without using published Claude Connectors
    - eg. in ChatGPT Work -> **Settings** -> **Plug-ins** -> **MCPs** tab
 4. With:
    - Command: `node`
-   - Args: absolute path to `server/index.js` from the unzipped folder
-5. Add environment variables:
-   - `BINDERY_BOOKS` (required): semicolon-separated `Name=path` pairs
-   - `BINDERY_OLLAMA_URL` (optional): Ollama endpoint for semantic features
-   - `BINDERY_ENABLE_SEMANTIC_INDEX` (optional): `true` to enable full semantic index builds
-   - `BINDERY_DEFAULT_SEARCH_MODE` (optional): `lexical`, `semantic_rerank`, or `full_semantic`
-   - `BINDERY_MCP_LOCATION` (optional): stable folder for `bindery_download_latest_mcp` to download/unpack the latest standalone ZIP
+   - Args: absolute path to `server/index.js` from the unzipped folder, followed by the options below
+5. Configure options as args (preferred — some hosts, for example recent ChatGPT desktop app builds, do not pass environment variables) or environment variables. An arg overrides the matching env var:
+   - `--book Name=path` (repeatable) / `--books "A=path;B=path"` / `BINDERY_BOOKS` (required): books to expose; for a book name in both, `--book` wins
+   - `--ollama-url <url>` / `BINDERY_OLLAMA_URL` (optional): Ollama endpoint for semantic features
+   - `--enable-semantic-index` / `BINDERY_ENABLE_SEMANTIC_INDEX` (optional): `true` to enable full semantic index builds
+   - `--default-search-mode <mode>` / `BINDERY_DEFAULT_SEARCH_MODE` (optional): `lexical`, `semantic_rerank`, or `full_semantic`
+   - `--mcp-location <folder>` / `BINDERY_MCP_LOCATION` (optional): stable folder for `bindery_download_latest_mcp` to download/unpack the latest standalone ZIP
+   - Every other `BINDERY_*` setting has an equivalent arg too; see the main README's "Standalone MCP Clients" table.
 6. Save and reconnect the MCP server.
 
 ### Update guidance
 
 - `bindery_health` includes installed vs latest Bindery release information.
-- `bindery_health` also returns `can_auto_download_release` and `mcp_download_location` based on `BINDERY_MCP_LOCATION`.
+- `bindery_health` also returns `can_auto_download_release` and `mcp_download_location` based on `BINDERY_MCP_LOCATION` / `--mcp-location`.
 - If outdated, agents should report installed version, latest version, and the release URL.
 - `bindery_download_latest_mcp` is for standalone ZIP-based MCP clients only; it downloads and unpacks but never edits client settings.
 - Do not use `bindery_download_latest_mcp` in Claude Desktop/Cowork. For Claude, always install/update via `.mcpb` in Settings -> Extensions.

@@ -51,6 +51,7 @@ describe('writeMcpJson', () => {
     expect(parsed.servers.bindery.command).toBe('node');
     expect(parsed.servers.bindery.args[1]).toBe('--book');
     expect(parsed.servers.bindery.args[2]).toContain(`${path.basename(root)}=${root}`);
-    expect(parsed.servers.bindery.env?.BINDERY_OLLAMA_URL).toBe('http://127.0.0.1:11434');
+    expect(parsed.servers.bindery.args.slice(3)).toEqual(['--ollama-url', 'http://127.0.0.1:11434']);
+    expect(parsed.servers.bindery.env).toBeUndefined();
   });
 });

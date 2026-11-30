@@ -73,6 +73,14 @@ describe('registry — CLI --book flags', () => {
         expect(books.find(b => b.name === 'B')?.path).toBe(path.resolve(dir2));
     });
 
+    it('parses the --book=Name=path form', async () => {
+        const dir = makeDir();
+        process.argv = ['node', 'index.js', `--book=EqBook=${dir}`];
+
+        const { listBooks } = await importRegistry();
+        expect(listBooks()).toEqual([{ name: 'EqBook', path: path.resolve(dir) }]);
+    });
+
     it('ignores --book without a following argument', async () => {
         process.argv = ['node', 'index.js', '--book'];
 
@@ -130,6 +138,16 @@ describe('registry — BINDERY_BOOKS env var', () => {
         const { listBooks } = await importRegistry();
         const names = listBooks().map(b => b.name).sort();
         expect(names).toEqual(['CliBook', 'EnvBook']);
+    });
+
+    it('CLI --book wins over BINDERY_BOOKS for the same name', async () => {
+        const cliDir = makeDir();
+        const envDir = makeDir();
+        process.env['BINDERY_BOOKS'] = `Same=${envDir}`;
+        process.argv = ['node', 'index.js', '--book', `Same=${cliDir}`];
+
+        const { resolveBook } = await importRegistry();
+        expect(resolveBook('Same').root).toBe(path.resolve(cliDir));
     });
 });
 

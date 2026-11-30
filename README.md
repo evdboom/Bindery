@@ -124,21 +124,41 @@ Release assets now include two MCP package formats:
 3. In your MCP client, add an MCP server with:
   - eg. in ChatGPT Work -> **Settings** -> **Plug-ins** -> **MCPs** tab
   - Command: `node`
-  - Args: absolute path to `server/index.js` from the unzipped folder
-4. Set environment variables:
-  - `BINDERY_BOOKS` (required): semicolon-separated `Name=path` pairs
-  - `BINDERY_OLLAMA_URL` (optional): Ollama endpoint for semantic features
-  - `BINDERY_ENABLE_SEMANTIC_INDEX` (optional): `true` to enable full semantic index builds
-  - `BINDERY_DEFAULT_SEARCH_MODE` (optional): `lexical`, `semantic_rerank`, or `full_semantic`
-  - `BINDERY_MCP_LOCATION` (optional): stable folder used by `bindery_download_latest_mcp` to download and unpack the latest standalone MCP ZIP (tool never edits client settings)
+  - Args: absolute path to `server/index.js` from the unzipped folder, followed by the options below
+4. Configure books and options. Every setting can be passed as a command-line arg or as an environment variable; an arg overrides the matching env var. Prefer args: some hosts (for example recent ChatGPT desktop app builds) do not pass environment variables to MCP servers.
+
+  | Arg | Env var | Purpose |
+  |---|---|---|
+  | `--book Name=path` (repeatable) or `--books "A=path;B=path"` | `BINDERY_BOOKS` | **Required.** Book projects to expose (`--book` entries are added to `BINDERY_BOOKS`; for a book name in both, `--book` wins) |
+  | `--ollama-url <url>` | `BINDERY_OLLAMA_URL` | Ollama endpoint for semantic features |
+  | `--enable-semantic-index` | `BINDERY_ENABLE_SEMANTIC_INDEX` | `true` to enable full semantic index builds (default `false`) |
+  | `--default-search-mode <mode>` | `BINDERY_DEFAULT_SEARCH_MODE` | `lexical` (default), `semantic_rerank`, or `full_semantic` |
+  | `--mcp-location <folder>` | `BINDERY_MCP_LOCATION` | Stable folder used by `bindery_download_latest_mcp` to download and unpack the latest standalone MCP ZIP (tool never edits client settings) |
+  | `--ollama-model <name>` | `BINDERY_OLLAMA_MODEL` | Embedding model (default `nomic-embed-text`) |
+  | `--ollama-timeout-ms <n>` | `BINDERY_OLLAMA_TIMEOUT_MS` | Ollama request timeout (default `15000`) |
+  | `--ollama-retries <n>` | `BINDERY_OLLAMA_RETRIES` | Ollama retries (default `1`) |
+  | `--ollama-concurrency <n>` | `BINDERY_OLLAMA_CONCURRENCY` | Parallel embedding requests (default `4`) |
+  | `--embedding-max-chars <n>` | `BINDERY_EMBEDDING_MAX_CHARS` | Max characters per embedded chunk (default `4000`) |
+  | `--default-topk <n>` | `BINDERY_DEFAULT_TOPK` | Default search result count (default `10`) |
+  | `--max-response-bytes <n>` | `BINDERY_MAX_RESPONSE_BYTES` | Search response size cap (default `60000`) |
+  | `--snippet-max-chars <n>` | `BINDERY_SNIPPET_MAX_CHARS` | Search snippet length (default `1600`) |
+  | `--disable-update-cache` | `BINDERY_DISABLE_UPDATE_CACHE` | Always re-check the latest release instead of caching for an hour |
+  | `--bindery-version <x.y.z>` | `BINDERY_VERSION` | Override the reported installed version |
+
+  Value args accept `--arg value` or `--arg=value`. Boolean args (`--enable-semantic-index`, `--disable-update-cache`) mean `true` when given alone, or take an explicit `true`/`false`. Numeric args take a whole number (`--ollama-retries` may be `0`; the others must be at least `1`). Invalid and unknown args are ignored with a warning on stderr; an invalid numeric env var falls back to the default.
+
+  Example args (ChatGPT/Codex `config.toml`):
+  ```toml
+  args = ['C:\tools\bindery-mcp-server\server\index.js', '--book', 'MyNovel=D:\Writing\MyNovel', '--mcp-location', 'C:\tools']
+  ```
 5. Save and reconnect the MCP server
 
 ### Update behavior
 
 - `bindery_health` checks the latest GitHub release and reports installed vs latest version in its JSON response.
-- `bindery_health` also reports `can_auto_download_release` and `mcp_download_location` based on `BINDERY_MCP_LOCATION`.
+- `bindery_health` also reports `can_auto_download_release` and `mcp_download_location` based on `BINDERY_MCP_LOCATION` / `--mcp-location`.
 - When outdated, agents should tell the user: installed version, latest version, and the release URL.
-- `bindery_download_latest_mcp` is only for standalone ZIP-based MCP clients (for example ChatGPT Work or LM Studio), and only when `BINDERY_MCP_LOCATION` is configured.
+- `bindery_download_latest_mcp` is only for standalone ZIP-based MCP clients (for example ChatGPT Work or LM Studio), and only when `BINDERY_MCP_LOCATION` / `--mcp-location` is configured.
 - Claude Desktop/Cowork should use the `.mcpb` installer flow, not the ZIP updater tool.
 
 ## Architecture Overview
@@ -244,7 +264,7 @@ You usually do not need to configure anything — install Pandoc/LibreOffice nor
 - **Git** must be on `PATH` (or at a standard install location) for `bindery_get_review_text` and `bindery_git_snapshot`. If git isn't found, these tools fail with a clear error; all other tools still work.
 - **Pandoc** is required for DOCX, EPUB, and PDF export. Markdown-only export has no external dependencies.
 - **LibreOffice** is required only for PDF export. Bindery generates PDFs by producing a DOCX via Pandoc and then converting with LibreOffice headless.
-- **Semantic search** requires an optional [Ollama](https://ollama.com/) instance. Without it, lexical BM25 search still works offline. Configure with `BINDERY_OLLAMA_URL`; optional tuning via `BINDERY_OLLAMA_TIMEOUT_MS` (default 15000) and `BINDERY_OLLAMA_RETRIES` (default 1).
+- **Semantic search** requires an optional [Ollama](https://ollama.com/) instance. Without it, lexical BM25 search still works offline. Configure with `BINDERY_OLLAMA_URL` (or `--ollama-url`); optional tuning via `BINDERY_OLLAMA_TIMEOUT_MS` / `--ollama-timeout-ms` (default 15000) and `BINDERY_OLLAMA_RETRIES` / `--ollama-retries` (default 1).
 - **Large books with semantic indexing** can take several minutes to embed on first build. Rebuilds are incremental when chapter content is unchanged.
 - **Chapter numbering**: the tools sort chapters by filename but accept non-contiguous numbers. `bindery_get_overview` now flags gaps (e.g. chapters 1, 3 with no 2) as a warning.
 - **Search index format**: bumped automatically when the on-disk format changes. Older indexes are silently ignored and rebuilt on next use — no manual action required.

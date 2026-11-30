@@ -45,21 +45,25 @@ interface JsonRpcResponse {
  * Security: the tempRoot is an OS temp directory created by mkdtempSync, never
  * derived from user-controlled input, so there is no path-injection risk here.
  */
-function spawnServer(bookName: string, bookRoot: string): {
+function spawnServer(bookName: string, bookRoot: string, extraArgs: string[] = []): {
     proc:    child_process.ChildProcessWithoutNullStreams;
     send:    (_msg: JsonRpcRequest | JsonRpcNotification) => void;
     readOne: () => Promise<JsonRpcResponse>;
     kill:    () => void;
+    stderr:  () => string;
 } {
     const proc = child_process.spawn(
         process.execPath,
-        [SERVER_SCRIPT, '--book', `${bookName}=${bookRoot}`],
+        [SERVER_SCRIPT, '--book', `${bookName}=${bookRoot}`, ...extraArgs],
         {
             stdio:  ['pipe', 'pipe', 'pipe'],
             // Never inherit the test process's env — keeps tests hermetic
             env:    { PATH: process.env['PATH'] ?? '' },
         }
     );
+
+    let stderrText = '';
+    proc.stderr.on('data', (chunk: Buffer) => { stderrText += chunk.toString('utf-8'); });
 
     let buffer = '';
     const pending: Array<(_line: string) => void> = [];
@@ -105,7 +109,7 @@ function spawnServer(bookName: string, bookRoot: string): {
         try { proc.kill('SIGTERM'); } catch { /* already dead */ }
     };
 
-    return { proc, send, readOne, kill };
+    return { proc, send, readOne, kill, stderr: () => stderrText };
 }
 
 /** Perform the mandatory MCP initialize handshake and return the server's init result. */
@@ -287,6 +291,38 @@ describe('MCP stdio integration', { timeout: 20_000 }, () => {
         // Server wraps tool errors as isError:true results, not JSON-RPC errors
         const content = (resp.result as { content: Array<{ text: string }>; isError?: boolean })?.content;
         expect(content[0]?.text).toMatch(/unknown book|no books configured|not found/i);
+    });
+
+    it('CLI flags stand in for BINDERY_* env vars (env is not inherited)', async () => {
+        const root = makeRoot();
+        const extraRoot = makeRoot();
+        const downloadDir = makeRoot();
+        const { send, readOne, kill: k, stderr } = spawnServer('FlagBook', root, [
+            '--books', `ExtraBook=${extraRoot}`,
+            `--mcp-location=${downloadDir}`,
+            '--default-search-mode', 'semantic_rerank',
+            '--not-a-real-flag',
+        ]);
+        kill = k;
+
+        await handshake(send, readOne);
+
+        send({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'bindery_list_books', arguments: {} } });
+        const listText = ((await readOne()).result as { content: Array<{ text: string }> }).content[0]?.text ?? '';
+        expect(listText).toContain('FlagBook');
+        expect(listText).toContain('ExtraBook');
+
+        send({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'bindery_health', arguments: { book: 'FlagBook' } } });
+        const healthText = ((await readOne()).result as { content: Array<{ text: string }> }).content[0]?.text ?? '{}';
+        const health = JSON.parse(healthText) as {
+            default_search_mode?: string;
+            bindery_version?: { mcp_download_location?: string | null; can_auto_download_release?: boolean };
+        };
+        expect(health.default_search_mode).toBe('semantic_rerank');
+        expect(health.bindery_version?.mcp_download_location).toBe(downloadDir);
+        expect(health.bindery_version?.can_auto_download_release).toBe(true);
+
+        expect(stderr()).toContain('[bindery] Unknown flag --not-a-real-flag ignored.');
     });
 
     it('request IDs are echoed back correctly for sequential calls', async () => {
