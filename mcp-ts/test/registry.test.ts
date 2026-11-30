@@ -139,6 +139,16 @@ describe('registry — BINDERY_BOOKS env var', () => {
         const names = listBooks().map(b => b.name).sort();
         expect(names).toEqual(['CliBook', 'EnvBook']);
     });
+
+    it('CLI --book wins over BINDERY_BOOKS for the same name', async () => {
+        const cliDir = makeDir();
+        const envDir = makeDir();
+        process.env['BINDERY_BOOKS'] = `Same=${envDir}`;
+        process.argv = ['node', 'index.js', '--book', `Same=${cliDir}`];
+
+        const { resolveBook } = await importRegistry();
+        expect(resolveBook('Same').root).toBe(path.resolve(cliDir));
+    });
 });
 
 // ─── resolveBook ──────────────────────────────────────────────────────────────

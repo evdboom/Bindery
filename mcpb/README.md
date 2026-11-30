@@ -38,7 +38,7 @@ To install manually without using published Claude Connectors
    - Command: `node`
    - Args: absolute path to `server/index.js` from the unzipped folder, followed by the options below
 5. Configure options as args (preferred — some hosts, for example recent ChatGPT desktop app builds, do not pass environment variables) or environment variables. An arg overrides the matching env var:
-   - `--book Name=path` (repeatable) / `--books "A=path;B=path"` / `BINDERY_BOOKS` (required): books to expose
+   - `--book Name=path` (repeatable) / `--books "A=path;B=path"` / `BINDERY_BOOKS` (required): books to expose; for a book name in both, `--book` wins
    - `--ollama-url <url>` / `BINDERY_OLLAMA_URL` (optional): Ollama endpoint for semantic features
    - `--enable-semantic-index` / `BINDERY_ENABLE_SEMANTIC_INDEX` (optional): `true` to enable full semantic index builds
    - `--default-search-mode <mode>` / `BINDERY_DEFAULT_SEARCH_MODE` (optional): `lexical`, `semantic_rerank`, or `full_semantic`

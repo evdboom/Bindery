@@ -129,7 +129,7 @@ Release assets now include two MCP package formats:
 
   | Arg | Env var | Purpose |
   |---|---|---|
-  | `--book Name=path` (repeatable) or `--books "A=path;B=path"` | `BINDERY_BOOKS` | **Required.** Book projects to expose (`--book` entries are added to `BINDERY_BOOKS`) |
+  | `--book Name=path` (repeatable) or `--books "A=path;B=path"` | `BINDERY_BOOKS` | **Required.** Book projects to expose (`--book` entries are added to `BINDERY_BOOKS`; for a book name in both, `--book` wins) |
   | `--ollama-url <url>` | `BINDERY_OLLAMA_URL` | Ollama endpoint for semantic features |
   | `--enable-semantic-index` | `BINDERY_ENABLE_SEMANTIC_INDEX` | `true` to enable full semantic index builds (default `false`) |
   | `--default-search-mode <mode>` | `BINDERY_DEFAULT_SEARCH_MODE` | `lexical` (default), `semantic_rerank`, or `full_semantic` |
@@ -145,7 +145,7 @@ Release assets now include two MCP package formats:
   | `--disable-update-cache` | `BINDERY_DISABLE_UPDATE_CACHE` | Always re-check the latest release instead of caching for an hour |
   | `--bindery-version <x.y.z>` | `BINDERY_VERSION` | Override the reported installed version |
 
-  Value args accept `--arg value` or `--arg=value`. Boolean args (`--enable-semantic-index`, `--disable-update-cache`) mean `true` when given alone, or take an explicit `true`/`false`. Unknown args are ignored with a warning on stderr.
+  Value args accept `--arg value` or `--arg=value`. Boolean args (`--enable-semantic-index`, `--disable-update-cache`) mean `true` when given alone, or take an explicit `true`/`false`. Numeric args take a whole number (`--ollama-retries` may be `0`; the others must be at least `1`). Invalid and unknown args are ignored with a warning on stderr; an invalid numeric env var falls back to the default.
 
   Example args (ChatGPT/Codex `config.toml`):
   ```toml

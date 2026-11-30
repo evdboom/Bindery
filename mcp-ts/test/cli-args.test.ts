@@ -56,6 +56,27 @@ describe('parseCliArgs — boolean flags', () => {
     });
 });
 
+describe('parseCliArgs — whole-number flags', () => {
+    it('accepts whole numbers at or above the minimum', () => {
+        const { values, warnings } = parseCliArgs(['--default-topk', '5', '--ollama-retries=0']);
+        expect(values).toEqual({ BINDERY_DEFAULT_TOPK: '5', BINDERY_OLLAMA_RETRIES: '0' });
+        expect(warnings).toEqual([]);
+    });
+
+    it('rejects non-numbers, fractions and values below the minimum', () => {
+        const { values, warnings } = parseCliArgs([
+            '--default-topk', 'ten', '--max-response-bytes=0', '--ollama-concurrency', '-2', '--snippet-max-chars=1.5',
+        ]);
+        expect(values).toEqual({});
+        expect(warnings).toEqual([
+            '--default-topk expects a whole number of at least 1, got "ten"; ignored.',
+            '--max-response-bytes expects a whole number of at least 1, got "0"; ignored.',
+            '--ollama-concurrency expects a whole number of at least 1, got "-2"; ignored.',
+            '--snippet-max-chars expects a whole number of at least 1, got "1.5"; ignored.',
+        ]);
+    });
+});
+
 describe('parseCliArgs — --book', () => {
     it('collects repeated --book values in order, separately from env values', () => {
         const { values, books, warnings } = parseCliArgs(['--book', 'A=/a', '--book=B=/b;c', '--books', 'C=/c;D=/d']);

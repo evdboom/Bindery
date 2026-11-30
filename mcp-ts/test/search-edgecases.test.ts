@@ -23,7 +23,9 @@ function write(filePath: string, content: string): void {
 }
 
 afterEach(() => {
+    delete process.env['BINDERY_DEFAULT_TOPK'];
     delete process.env['BINDERY_MAX_RESPONSE_BYTES'];
+    delete process.env['BINDERY_SNIPPET_MAX_CHARS'];
     delete process.env['BINDERY_EMBEDDING_MAX_CHARS'];
     for (const root of tempRoots.splice(0, tempRoots.length)) {
         fs.rmSync(root, { recursive: true, force: true });
@@ -129,6 +131,21 @@ describe('toolSearch', () => {
         const unlimited = await toolSearch(root, { query: 'ancient forest', maxResults: 4 });
 
         expect(capped.length).toBeLessThan(unlimited.length);
+    });
+
+    it('falls back to the defaults when numeric search settings are invalid', async () => {
+        const root = makeRoot();
+        write(path.join(root, 'Story', 'EN', 'Act I', 'Chapter 1.md'), '# Ch1\nThe ancient forest held many secrets.\n');
+        await toolIndexBuild(root);
+        const withDefaults = await toolSearch(root, { query: 'ancient forest' });
+
+        process.env['BINDERY_DEFAULT_TOPK'] = 'ten';
+        process.env['BINDERY_MAX_RESPONSE_BYTES'] = '0';
+        process.env['BINDERY_SNIPPET_MAX_CHARS'] = '-5';
+        const result = await toolSearch(root, { query: 'ancient forest' });
+
+        expect(result).toContain('Chapter 1.md');
+        expect(result).toBe(withDefaults);
     });
 
     it('warns and falls back to lexical when semantic_rerank is requested without Ollama', async () => {

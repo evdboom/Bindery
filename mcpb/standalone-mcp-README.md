@@ -25,11 +25,11 @@ C:\tools\bindery-mcp-server\server\index.js --book MyNovel=D:\Writing\MyNovel --
 
 Every option can be passed as a command-line arg or as an environment variable. An arg overrides the matching environment variable. Prefer args: some hosts (for example recent ChatGPT desktop app builds) do not pass environment variables to MCP servers.
 
-Value args accept `--arg value` or `--arg=value`. Boolean args mean `true` when given alone, or take an explicit `true`/`false`. Unknown args are ignored with a warning on stderr.
+Value args accept `--arg value` or `--arg=value`. Boolean args mean `true` when given alone, or take an explicit `true`/`false`. Numeric args take a whole number (`--ollama-retries` may be `0`; the others must be at least `1`). Invalid and unknown args are ignored with a warning on stderr; an invalid numeric environment variable falls back to the default.
 
 | Arg | Environment variable | Description |
 |---|---|---|
-| `--book Name=path` (repeatable) or `--books "A=path;B=path"` | `BINDERY_BOOKS` | **Required.** Books to expose. `--book` entries are added to `BINDERY_BOOKS`. Example: `MyBook=C:\Users\Me\MyBook;MyNovel=D:\Writing\MyNovel` |
+| `--book Name=path` (repeatable) or `--books "A=path;B=path"` | `BINDERY_BOOKS` | **Required.** Books to expose. `--book` entries are added to `BINDERY_BOOKS`; for a book name in both, `--book` wins. Example: `MyBook=C:\Users\Me\MyBook;MyNovel=D:\Writing\MyNovel` |
 | `--ollama-url <url>` | `BINDERY_OLLAMA_URL` | Ollama endpoint for semantic reranking/full semantic search. Example: `http://localhost:11434` |
 | `--enable-semantic-index` | `BINDERY_ENABLE_SEMANTIC_INDEX` | `true` to enable full semantic index builds via `index_build`. Default: `false` |
 | `--default-search-mode <mode>` | `BINDERY_DEFAULT_SEARCH_MODE` | `lexical`, `semantic_rerank`, or `full_semantic`. Default: `lexical` |

@@ -8,6 +8,7 @@ import * as crypto from 'node:crypto';
 import * as fs     from 'node:fs';
 import * as path   from 'node:path';
 import MiniSearch from 'minisearch';
+import { parseIntSetting } from './cli-args.js';
 import { chunkWorkspace, type Chunk } from './docstore.js';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -428,9 +429,7 @@ export function semanticDiscoverOptions() {
 }
 
 function embeddingMaxChars(): number {
-    const raw = Number.parseInt(process.env['BINDERY_EMBEDDING_MAX_CHARS'] ?? '4000', 10);
-    if (Number.isNaN(raw)) { return 4000; }
-    return raw > 0 ? raw : 4000;
+    return parseIntSetting(process.env['BINDERY_EMBEDDING_MAX_CHARS'], 1) ?? 4000;
 }
 
 function normalizeEmbeddingInput(text: string): string {
@@ -440,15 +439,12 @@ function normalizeEmbeddingInput(text: string): string {
 }
 
 function ollamaConfig(): { url: string | null; model: string; timeoutMs: number; maxRetries: number; concurrency: number } {
-    const timeoutRaw = Number(process.env['BINDERY_OLLAMA_TIMEOUT_MS']);
-    const retriesRaw = Number(process.env['BINDERY_OLLAMA_RETRIES']);
-    const concurrencyRaw = Number(process.env['BINDERY_OLLAMA_CONCURRENCY']);
     return {
         url: process.env['BINDERY_OLLAMA_URL']?.trim() || null,
         model: process.env['BINDERY_OLLAMA_MODEL'] ?? 'nomic-embed-text',
-        timeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw > 0 ? timeoutRaw : 15000,
-        maxRetries: Number.isFinite(retriesRaw) && retriesRaw >= 0 ? retriesRaw : 1,
-        concurrency: Number.isFinite(concurrencyRaw) && concurrencyRaw > 0 ? Math.floor(concurrencyRaw) : 4,
+        timeoutMs: parseIntSetting(process.env['BINDERY_OLLAMA_TIMEOUT_MS'], 1) ?? 15000,
+        maxRetries: parseIntSetting(process.env['BINDERY_OLLAMA_RETRIES'], 0) ?? 1,
+        concurrency: parseIntSetting(process.env['BINDERY_OLLAMA_CONCURRENCY'], 1) ?? 4,
     };
 }
 

@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { unzipSync } from 'fflate';
 import { updateTypography }                 from './format.js';
+import { parseIntSetting }                  from './cli-args.js';
 import {
     buildIndex,
     buildSemanticIndex,
@@ -1935,7 +1936,7 @@ async function applySearchMode(
 }
 
 export async function toolSearch(root: string, args: SearchArgs): Promise<string> {
-    const topK     = args.maxResults ?? Number.parseInt(process.env['BINDERY_DEFAULT_TOPK'] ?? '10', 10);
+    const topK     = args.maxResults ?? parseIntSetting(process.env['BINDERY_DEFAULT_TOPK'], 1) ?? 10;
     const language = args.language?.toUpperCase();
     const mode     = args.mode ?? parseSearchMode(process.env['BINDERY_DEFAULT_SEARCH_MODE']);
     const warnings: string[] = [];
@@ -1946,7 +1947,7 @@ export async function toolSearch(root: string, args: SearchArgs): Promise<string
 
     if (results.length === 0) { return appendWarnings('No results found.', warnings); }
 
-    const maxBytes = Number.parseInt(process.env['BINDERY_MAX_RESPONSE_BYTES'] ?? '60000', 10);
+    const maxBytes = parseIntSetting(process.env['BINDERY_MAX_RESPONSE_BYTES'], 1) ?? 60000;
     const parts: string[] = [];
     let total = 0;
     for (let i = 0; i < results.length; i++) {
@@ -3168,7 +3169,7 @@ export function toolInboxResolve(root: string, args: InboxResolveArgs): string {
 // ─── Shared formatter ─────────────────────────────────────────────────────────
 
 function formatResult(r: SearchResult, idx: number): string {
-    const snippetMax = Number.parseInt(process.env['BINDERY_SNIPPET_MAX_CHARS'] ?? '1600', 10);
+    const snippetMax = parseIntSetting(process.env['BINDERY_SNIPPET_MAX_CHARS'], 1) ?? 1600;
     const text = r.chunk.text.length > snippetMax
         ? r.chunk.text.slice(0, snippetMax) + '…'
         : r.chunk.text;
