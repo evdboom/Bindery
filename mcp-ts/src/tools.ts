@@ -668,7 +668,7 @@ export async function toolHealth(root: string): Promise<string> {
     const ollamaUrl = process.env['BINDERY_OLLAMA_URL'];
     const embeddingsStatus = ollamaUrl
         ? `ollama at ${ollamaUrl}`
-        : 'BM25 only (set BINDERY_OLLAMA_URL for reranking)';
+        : 'BM25 only (set BINDERY_OLLAMA_URL or pass --ollama-url for reranking)';
 
     const healthSettings = readSettings(root);
     const validTargets = healthSettings?.aiTargets?.filter(t => ALL_AI_TARGETS.includes(t as AiTarget));
@@ -754,8 +754,8 @@ export async function toolDownloadLatestMcp(_root: string, args: DownloadLatestM
     const configuredLocation = process.env['BINDERY_MCP_LOCATION']?.trim();
     if (!configuredLocation) {
         return [
-            'Download service not configured. Set BINDERY_MCP_LOCATION to a stable folder first.',
-            String.raw`Example: BINDERY_MCP_LOCATION=C:\tools`,
+            'Download service not configured. Set BINDERY_MCP_LOCATION (or pass --mcp-location) to a stable folder first.',
+            String.raw`Example: BINDERY_MCP_LOCATION=C:\tools, or add the args: --mcp-location C:\tools`,
             'Then call this tool again to download and unpack the latest standalone MCP ZIP.',
         ].join('\n');
     }
@@ -846,12 +846,12 @@ export async function toolIndexBuild(root: string): Promise<string> {
     ];
 
     if (!semanticIndexEnabled()) {
-        lines.push('Semantic index skipped: disabled (set BINDERY_ENABLE_SEMANTIC_INDEX=true to build it).');
+        lines.push('Semantic index skipped: disabled (set BINDERY_ENABLE_SEMANTIC_INDEX=true or pass --enable-semantic-index to build it).');
         return lines.join('\n');
     }
 
     if (!process.env['BINDERY_OLLAMA_URL']) {
-        lines.push('Semantic index skipped: BINDERY_OLLAMA_URL is not configured.');
+        lines.push('Semantic index skipped: BINDERY_OLLAMA_URL / --ollama-url is not configured.');
         return lines.join('\n');
     }
 

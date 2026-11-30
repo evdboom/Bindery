@@ -137,7 +137,7 @@ describe('toolSearch', () => {
         await toolIndexBuild(root);
 
         const result = await toolSearch(root, { query: 'wandering merchant', mode: 'semantic_rerank' });
-        expect(result).toContain('Warning: semantic_rerank requested but BINDERY_OLLAMA_URL is not configured; using lexical results.');
+        expect(result).toContain('Warning: semantic_rerank requested but BINDERY_OLLAMA_URL / --ollama-url is not configured; using lexical results.');
         expect(result).toContain('Chapter 1.md');
     });
 
@@ -239,7 +239,7 @@ describe('mocked Ollama — semantic_rerank', () => {
         }));
 
         const result = await toolSearch(root, { query: 'ship harbor midnight', mode: 'semantic_rerank' });
-        expect(result).toContain('Warning: semantic_rerank requested but BINDERY_OLLAMA_URL is not an Ollama endpoint; using lexical results.');
+        expect(result).toContain('Warning: semantic_rerank requested but BINDERY_OLLAMA_URL / --ollama-url is not an Ollama endpoint; using lexical results.');
         expect(result).toContain('/api/tags response did not contain a models array');
     });
 

@@ -149,7 +149,7 @@ export async function buildSemanticIndex(
 ): Promise<LoadedSemanticIndex> {
     const ollama = ollamaConfig();
     if (!ollama.url) {
-        throw new Error('Semantic indexing requires BINDERY_OLLAMA_URL.');
+        throw new Error('Semantic indexing requires BINDERY_OLLAMA_URL / --ollama-url.');
     }
 
     const endpointIssue = await validateOllamaEndpoint(ollama.url);
@@ -275,7 +275,7 @@ export async function rerank(
         return {
             results,
             usedSemantic: false,
-            warning: 'semantic_rerank requested but BINDERY_OLLAMA_URL is not configured; using lexical results.',
+            warning: 'semantic_rerank requested but BINDERY_OLLAMA_URL / --ollama-url is not configured; using lexical results.',
         };
     }
     if (results.length === 0) {
@@ -287,7 +287,7 @@ export async function rerank(
         return {
             results,
             usedSemantic: false,
-            warning: `semantic_rerank requested but BINDERY_OLLAMA_URL is not an Ollama endpoint; using lexical results. ${endpointIssue}`,
+            warning: `semantic_rerank requested but BINDERY_OLLAMA_URL / --ollama-url is not an Ollama endpoint; using lexical results. ${endpointIssue}`,
         };
     }
 
@@ -333,7 +333,7 @@ export async function fullSemanticSearch(
         return {
             results: [],
             usedSemantic: false,
-            warning: 'full_semantic requested but BINDERY_OLLAMA_URL is not configured; using lexical results.',
+            warning: 'full_semantic requested but BINDERY_OLLAMA_URL / --ollama-url is not configured; using lexical results.',
         };
     }
 
@@ -351,7 +351,7 @@ export async function fullSemanticSearch(
         return {
             results: [],
             usedSemantic: false,
-            warning: `full_semantic requested but BINDERY_OLLAMA_URL is not an Ollama endpoint; using lexical results. ${endpointIssue}`,
+            warning: `full_semantic requested but BINDERY_OLLAMA_URL / --ollama-url is not an Ollama endpoint; using lexical results. ${endpointIssue}`,
         };
     }
 

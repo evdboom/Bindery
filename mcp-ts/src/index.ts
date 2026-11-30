@@ -6,9 +6,15 @@
  *   --book Name=path   CLI flags (claude_desktop_config.json, .vscode/mcp.json)
  *   BINDERY_BOOKS       env var with semicolon-separated Name=path pairs (mcpb)
  *
+ * Every other BINDERY_* env var also has a CLI flag equivalent (see cli-args.ts),
+ * for hosts that pass args but not env.
+ *
  * Every tool requires an explicit `book` argument. Use bindery_list_books to discover
  * available names. Agents never receive or provide raw filesystem paths.
  */
+
+// Must stay first: maps CLI flags onto process.env before other modules read it.
+import './cli-env.js';
 
 import { McpServer }             from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport }  from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -117,7 +123,7 @@ server.registerTool('bindery_list_books', {
     if (books.length === 0) {
         return ok(
             'No books configured.\n\n' +
-            'Add --book args to the MCP server in your claude_desktop_config.json:\n\n' +
+            'Add --book args to the MCP server in your MCP client config (or set BINDERY_BOOKS):\n\n' +
             '  "args": ["dist/index.js", "--book", "MyNovel=/path/to/project"]'
         );
     }

@@ -73,6 +73,14 @@ describe('registry — CLI --book flags', () => {
         expect(books.find(b => b.name === 'B')?.path).toBe(path.resolve(dir2));
     });
 
+    it('parses the --book=Name=path form', async () => {
+        const dir = makeDir();
+        process.argv = ['node', 'index.js', `--book=EqBook=${dir}`];
+
+        const { listBooks } = await importRegistry();
+        expect(listBooks()).toEqual([{ name: 'EqBook', path: path.resolve(dir) }]);
+    });
+
     it('ignores --book without a following argument', async () => {
         process.argv = ['node', 'index.js', '--book'];
 
