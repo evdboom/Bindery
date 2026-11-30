@@ -51,7 +51,7 @@ export function parseIntSetting(raw: string | undefined, min: number): number | 
     const trimmed = raw?.trim();
     if (!trimmed || !WHOLE_NUMBER.test(trimmed)) { return undefined; }
     const value = Number(trimmed);
-    return value >= min ? value : undefined;
+    return Number.isSafeInteger(value) && value >= min ? value : undefined;
 }
 
 export interface CliArgs {
