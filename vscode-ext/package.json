@@ -1574,7 +1574,7 @@
   "devDependencies": {
     "@bindery/core": "*",
     "@bindery/merge": "*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/vscode": "1.116.0",
     "@vitest/coverage-v8": "^5.1.0",
     "esbuild": "^0.28.1",
